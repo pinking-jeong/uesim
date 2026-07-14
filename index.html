@@ -1,0 +1,982 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>우라늄 농축 시뮬레이터</title>
+<style>
+:root{
+  --ink:#0a121e; --ink2:#0f1b2d; --panel:#12233a; --panel2:#16293f;
+  --line:#22384f; --line2:#2c4864;
+  --text:#e8eef6; --muted:#9db1c8; --dim:#6f88a5;
+  --amber:#f2b24a; --amber2:#e8912f; --glow:rgba(242,178,74,.35);
+  --cyan:#4fd6c9; --red:#e8674f; --violet:#a98ce0; --green:#5fc88a;
+  --serif:Georgia,'Times New Roman',"Nanum Myeongjo",serif;
+  --sans:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+  --mono:ui-monospace,"Cascadia Code","Consolas","D2Coding",monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--ink);color:var(--text);font-family:var(--sans);
+  line-height:1.65;-webkit-font-smoothing:antialiased;
+  background-image:
+    linear-gradient(rgba(45,72,100,.05) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(45,72,100,.05) 1px,transparent 1px),
+    radial-gradient(1200px 600px at 80% -10%,rgba(242,178,74,.06),transparent);
+  background-size:34px 34px,34px 34px,100% 100%;
+}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+header.top{position:sticky;top:0;z-index:50;backdrop-filter:blur(10px);
+  background:rgba(10,18,30,.82);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:18px;height:58px}
+.brand{font-family:var(--mono);font-size:13px;letter-spacing:.06em;color:var(--amber);white-space:nowrap}
+.brand b{color:var(--text);font-weight:700}
+nav.top-nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav.top-nav a{font-size:12.5px;color:var(--muted);text-decoration:none;padding:6px 11px;border-radius:7px;transition:.18s}
+nav.top-nav a:hover{color:var(--text);background:var(--panel)}
+.hero{padding:64px 0 34px;border-bottom:1px solid var(--line)}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--amber);margin-bottom:16px}
+.hero h1{font-family:var(--serif);font-weight:700;font-size:clamp(30px,5.2vw,52px);line-height:1.1;margin:0 0 10px;letter-spacing:-.01em}
+.hero h1 em{font-style:italic;color:var(--amber)}
+.hero p{max-width:640px;color:var(--muted);font-size:16px;margin:12px 0 0}
+.hero .meta{margin-top:24px;font-family:var(--mono);font-size:12px;color:var(--dim);display:flex;gap:20px;flex-wrap:wrap}
+.hero .meta span b{color:var(--cyan)}
+.hint{margin-top:14px;font-size:12.5px;color:var(--dim)}
+.hint b{color:var(--amber)}
+section.mod{padding:52px 0;border-bottom:1px solid var(--line)}
+.mod-head{display:flex;align-items:baseline;gap:14px;margin-bottom:8px}
+.mod-num{font-family:var(--mono);font-size:13px;color:var(--amber);border:1px solid var(--line2);border-radius:6px;padding:2px 9px}
+.mod h2{font-family:var(--serif);font-size:clamp(22px,3.4vw,30px);margin:0;font-weight:700}
+.mod .lead{color:var(--muted);margin:6px 0 26px;font-size:15px}
+.grid{display:grid;grid-template-columns:340px 1fr;gap:24px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:1fr}}
+.controls{background:linear-gradient(180deg,var(--panel),var(--ink2));border:1px solid var(--line);border-radius:14px;padding:20px}
+.controls h3{margin:0 0 16px;font-size:13px;font-family:var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.ctl{margin-bottom:18px}
+.ctl label{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);margin-bottom:7px;gap:8px}
+.val{display:inline-flex;align-items:center;gap:3px}
+input.numin{width:70px;background:var(--ink);border:1px solid var(--line2);border-radius:6px;
+  color:var(--amber);font-family:var(--mono);font-size:13px;font-weight:700;text-align:right;padding:3px 6px}
+input.numin:focus{outline:none;border-color:var(--amber);box-shadow:0 0 0 3px var(--glow)}
+.unit{color:var(--muted);font-size:12px;font-family:var(--mono);min-width:14px}
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;border-radius:4px;
+  background:linear-gradient(90deg,var(--amber),var(--amber) var(--fill,50%),var(--line2) var(--fill,50%));outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;
+  background:var(--amber);cursor:pointer;box-shadow:0 0 0 4px var(--glow);transition:.15s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.14)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.seg button{flex:1;min-width:64px;font-family:var(--sans);font-size:12px;color:var(--muted);background:var(--panel2);
+  border:1px solid var(--line);border-radius:8px;padding:7px 6px;cursor:pointer;transition:.15s}
+.seg button.on,.seg button:hover{color:var(--ink);background:var(--amber);border-color:var(--amber);font-weight:700}
+.viz{background:var(--ink2);border:1px solid var(--line);border-radius:14px;padding:16px 16px 8px;min-height:120px}
+canvas{width:100%;display:block}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:2px 4px 6px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.readouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-top:16px}
+.ro{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:13px 15px}
+.ro .k{font-size:11.5px;color:var(--muted);letter-spacing:.03em}
+.ro .v{font-family:var(--mono);font-size:22px;font-weight:700;color:var(--text);margin-top:3px;line-height:1.1}
+.ro .v small{font-size:12px;color:var(--dim);font-weight:400}
+.ro.hi .v{color:var(--amber)}
+.ro.cy .v{color:var(--cyan)}
+.note{font-size:12.5px;color:var(--dim);margin-top:14px;font-style:italic;border-left:2px solid var(--line2);padding-left:12px}
+.formula{font-family:var(--mono);font-size:13px;color:var(--cyan);background:var(--ink);border:1px dashed var(--line2);
+  border-radius:9px;padding:10px 14px;margin:6px 0 20px;overflow-x:auto}
+.explain{margin-top:26px;background:linear-gradient(180deg,var(--ink2),var(--panel));border:1px solid var(--line);
+  border-radius:14px;padding:22px 26px}
+.explain h4{margin:0 0 6px;font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+.explain .sub{margin:0 0 14px;font-size:13px;color:var(--dim)}
+.explain .eqline{font-family:var(--mono);font-size:13.5px;color:var(--cyan);background:var(--ink);
+  border:1px dashed var(--line2);border-radius:8px;padding:10px 14px;margin:9px 0;overflow-x:auto;white-space:nowrap}
+.explain .eqlabel{color:var(--amber);font-size:11.5px;margin-right:10px}
+.explain p{margin:10px 0;font-size:13.5px;color:var(--muted);line-height:1.7}
+.explain b.tk{color:var(--text);font-family:var(--mono);font-size:12.5px;font-weight:600;background:var(--panel2);
+  padding:1px 6px;border-radius:5px;border:1px solid var(--line)}
+.explain ul{margin:8px 0 4px;padding-left:0;list-style:none;color:var(--muted);font-size:13px}
+.explain li{margin:6px 0;padding-left:16px;position:relative}
+.explain li::before{content:'▸';position:absolute;left:0;color:var(--amber2)}
+.explain .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px 28px}
+@media(max-width:720px){.explain .grid2{grid-template-columns:1fr}}
+.specbox{margin-top:22px}
+.spectoggle{width:100%;text-align:left;font-family:var(--sans);font-size:14px;color:var(--amber);
+  background:linear-gradient(180deg,var(--panel),var(--ink2));border:1px solid var(--line2);
+  border-radius:12px;padding:14px 18px;cursor:pointer;transition:.18s;font-weight:600}
+.spectoggle:hover{border-color:var(--amber);background:var(--panel2)}
+.spectoggle .chev{display:inline-block;transition:transform .2s;margin-right:9px;color:var(--amber2)}
+.spectoggle.open .chev{transform:rotate(90deg)}
+.specpanel{margin-top:14px;display:none;gap:22px}
+.specpanel.show{display:grid}
+.spectitle{font-family:var(--mono);font-size:12px;color:var(--amber);letter-spacing:.04em;margin-bottom:8px}
+.spectbl{overflow-x:auto;border:1px solid var(--line);border-radius:11px}
+table.spec{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap;font-family:var(--mono)}
+table.spec th{background:var(--panel);color:var(--muted);padding:8px 12px;text-align:right;
+  border-bottom:1px solid var(--line2);font-weight:600;position:sticky;top:0}
+table.spec th:first-child{text-align:left}
+table.spec td{padding:6px 12px;text-align:right;border-bottom:1px solid rgba(44,72,100,.22);color:var(--text)}
+table.spec td:first-child{text-align:left;color:var(--muted);font-family:var(--sans)}
+table.spec tr:hover td{background:rgba(242,178,74,.05)}
+table.spec td.est{color:var(--dim)}
+table.spec tr.subrow td{background:rgba(242,178,74,.07);color:var(--amber2);text-align:center;
+  font-weight:600;letter-spacing:.03em}
+.specnote{font-size:11.5px;color:var(--dim);font-style:italic;margin-top:7px;line-height:1.6}
+.tabbar{margin-top:16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tabbar .lbl{font-size:13px;color:var(--muted);font-family:var(--mono)}
+.dlbtn{font-family:var(--sans);font-size:12.5px;color:var(--ink);background:var(--amber);border:none;border-radius:8px;padding:7px 15px;cursor:pointer;font-weight:700;transition:.15s}
+.dlbtn:hover{background:var(--amber2);transform:translateY(-1px)}
+.mbwrap{margin-top:16px;border:1px solid var(--line2);border-radius:11px;overflow:hidden;background:linear-gradient(180deg,var(--panel),var(--ink2))}
+.mbtitle{font-size:12px;font-family:var(--mono);letter-spacing:.06em;color:var(--amber);padding:9px 14px;border-bottom:1px solid var(--line)}
+table.mbtab{width:100%;border-collapse:collapse;font-size:12.5px}
+table.mbtab th{color:var(--muted);font-weight:600;padding:7px 14px;text-align:right;font-family:var(--mono);font-size:11px}
+table.mbtab th:first-child{text-align:left}
+table.mbtab td{padding:8px 14px;text-align:right;border-top:1px solid rgba(44,72,100,.25);font-family:var(--mono)}
+table.mbtab td:first-child{text-align:left;font-family:var(--sans);color:var(--muted)}
+.tablewrap{margin-top:8px;max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:11px}
+table.dtab{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12px;white-space:nowrap}
+table.dtab th{position:sticky;top:0;z-index:2;background:var(--panel);color:var(--muted);padding:8px 10px;text-align:right;border-bottom:1px solid var(--line2);font-weight:600}
+table.dtab th:nth-child(2){text-align:center}
+table.dtab td{padding:5px 10px;text-align:right;border-bottom:1px solid rgba(44,72,100,.22);color:var(--text)}
+table.dtab td.sec{text-align:center;font-size:11px}
+table.dtab tr:hover td{background:rgba(242,178,74,.06)}
+footer{padding:40px 0 70px;color:var(--dim);font-size:13px}
+footer .wrap{display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.reveal{opacity:0;transform:translateY(14px);animation:rise .7s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand"><b>U-235</b> / SEPARATION THEORY</div>
+  <nav class="top-nav">
+    <a href="#swu">분리작업단위(SWU)</a>
+    <a href="#value">가치함수</a>
+    <a href="#cascade">캐스케이드</a>
+    <a href="#centrifuge">원심분리기</a>
+    <a href="#design">설계기</a>
+    <a href="#breakout">Breakout</a>
+  </nav>
+</div></header>
+
+<div class="wrap">
+  <section class="hero reveal">
+    <div class="eyebrow">동위원소 분리 이론 · 인터랙티브 부록</div>
+    <h1>우라늄 농축 <em>시뮬레이터</em></h1>
+    <p>화학적으로 똑같은 두 동위원소를 1.3%의 질량차만으로 갈라내는 일 — 그 물리를 슬라이더로,
+       또는 숫자를 직접 입력해 탐색합니다. 모든 수치는 본 해설보고서의 식과 동일하게 실시간 계산됩니다.</p>
+    <div class="meta">
+      <span>제작자 : <b>정연홍</b></span>
+    </div>
+    <div class="hint">입력은 <b>슬라이더</b>를 끌거나, 값 칸에 <b>숫자를 직접 입력</b>(Enter/Tab)할 수 있습니다.</div>
+  </section>
+
+  <!-- 1. SWU -->
+  <section class="mod" id="swu">
+    <div class="mod-head"><span class="mod-num">01</span><h2>분리작업단위(SWU) 계산기</h2></div>
+    <p class="lead">공급·제품·감손 농도를 정하면 필요한 천연우라늄 원료와 분리작업단위(SWU)이 결정된다. 분리작업단위는 설비 종류와 무관한 "분리의 양"이며 가법적이다.</p>
+    <div class="formula">SWU = P·V(x_P) + W·V(x_W) − F·V(x_F),  F = P + W,  F·x_F = P·x_P + W·x_W</div>
+    <div class="grid">
+      <div class="controls">
+        <h3>입력</h3>
+        <div class="ctl"><label>공급 농도 x_F <span class="val"><input type="number" class="numin" id="xf_n" min="0.3" max="5" step="0.01" value="0.72"><span class="unit">%</span></span></label><input type="range" id="xf" min="0.3" max="5" step="0.01" value="0.72"></div>
+        <div class="ctl"><label>제품 농도 x_P <span class="val"><input type="number" class="numin" id="xp_n" min="1" max="97" step="0.1" value="4.5"><span class="unit">%</span></span></label><input type="range" id="xp" min="1" max="97" step="0.1" value="4.5"></div>
+        <div class="ctl"><label>감손 농도 x_W <span class="val"><input type="number" class="numin" id="xw_n" min="0.1" max="0.6" step="0.01" value="0.25"><span class="unit">%</span></span></label><input type="range" id="xw" min="0.1" max="0.6" step="0.01" value="0.25"></div>
+        <div class="ctl"><label>제품량 P <span class="val"><input type="number" class="numin" id="pmass_n" min="1" max="100000" step="1" value="1"><span class="unit">kg</span></span></label><input type="range" id="pmass" min="1" max="1000" step="1" value="1"></div>
+        <div class="ctl"><label style="margin-bottom:8px">빠른 설정</label>
+          <div class="seg" id="swu-presets">
+            <button data-xp="4.5">원자로 LEU</button>
+            <button data-xp="19.75">HALEU 20%</button>
+            <button data-xp="90">무기급 90%</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="viz"><canvas id="cv_swu" height="300"></canvas></div>
+        <div class="readouts">
+          <div class="ro"><div class="k">필요 원료 F</div><div class="v" id="o_f">21.7 <small>kg</small></div></div>
+          <div class="ro cy"><div class="k">감손폐기물 W</div><div class="v" id="o_w">20.7 <small>kg</small></div></div>
+          <div class="ro hi"><div class="k">분리작업단위 (총)</div><div class="v" id="o_swu">6.9 <small>SWU</small></div></div>
+          <div class="ro"><div class="k">제품 kg당 SWU</div><div class="v" id="o_swukg">6.9</div></div>
+        </div>
+        <div class="note" id="swu-note"></div>
+      </div>
+    </div>
+    <div class="explain">
+      <h4>이 시뮬레이터가 쓰는 수학</h4>
+      <p class="sub">농도 세 개(공급·제품·감손)만 정하면 원료량과 분리작업량이 물질수지로 완전히 결정된다.</p>
+      <div class="grid2">
+        <div>
+          <div class="eqline"><span class="eqlabel">가치함수</span>V(x) = (2x − 1) · ln[ x / (1 − x) ]</div>
+          <div class="eqline"><span class="eqlabel">물질수지</span>F = P + W,   F·x_F = P·x_P + W·x_W</div>
+          <div class="eqline"><span class="eqlabel">분리작업</span>SWU = P·V(x_P) + W·V(x_W) − F·V(x_F)</div>
+        </div>
+        <div>
+          <p>두 물질수지식을 풀면 제품 1 kg당 원료·감손이 바로 나온다:</p>
+          <div class="eqline">F/P = (x_P − x_W)/(x_F − x_W),  W/P = (x_P − x_F)/(x_F − x_W)</div>
+          <p>여기서 <b class="tk">x</b>=U-235 몰분율, <b class="tk">F,P,W</b>=원료·제품·감손 질량, <b class="tk">V</b>=가치함수(무차원).</p>
+        </div>
+      </div>
+      <ul>
+        <li>SWU는 <b class="tk">설비와 무관한 상태함수</b> — 확산이든 원심분리든 같은 농도 변화면 같은 SWU다(가법적).</li>
+        <li>감손농도 x_W를 낮추면 원료 F는 줄지만 SWU는 늘어난다 → 원료비와 SWU비의 균형점이 존재(모듈 05 경제 최적화).</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 2. Value function -->
+  <section class="mod" id="value">
+    <div class="mod-head"><span class="mod-num">02</span><h2>가치함수와 누적 분리작업단위</h2></div>
+    <p class="lead">가치함수 V(x)는 농도 x인 물질 1kg의 "분리 가치"다. 양 끝(0·1)에서 급증하고 x=0.5에서 0이다. 무기급까지 가는 분리작업단위의 대부분은 사실 저농축 구간에서 이미 소모된다.</p>
+    <div class="grid">
+      <div class="controls">
+        <h3>탐색</h3>
+        <div class="ctl"><label>도달 농도 x <span class="val"><input type="number" class="numin" id="vx_n" min="0.1" max="97" step="0.1" value="4.5"><span class="unit">%</span></span></label><input type="range" id="vx" min="0.1" max="97" step="0.1" value="4.5"></div>
+      </div>
+      <div>
+        <div class="viz"><canvas id="cv_value" height="300"></canvas></div>
+        <div class="readouts">
+          <div class="ro"><div class="k">V(x)</div><div class="v" id="o_vval">2.78</div></div>
+          <div class="ro hi"><div class="k">HEU까지 누적 분리작업단위</div><div class="v" id="o_cum">70 <small>%</small></div></div>
+        </div>
+        <div class="note">누적 = 1 − SWU(x→90%)/SWU(천연→90%). 감손 0.25% 기준.</div>
+      </div>
+    </div>
+    <div class="explain">
+      <h4>이 시뮬레이터가 쓰는 수학</h4>
+      <p class="sub">가치함수의 모양이 "왜 저농축에서 이미 대부분의 일이 끝나는가"를 설명한다.</p>
+      <div class="grid2">
+        <div>
+          <div class="eqline"><span class="eqlabel">가치함수</span>V(x) = (2x − 1) · ln[ x / (1 − x) ]</div>
+          <div class="eqline"><span class="eqlabel">기울기</span>V′(x) = 2·ln[x/(1−x)] + (2x − 1)/[x(1−x)]</div>
+          <div class="eqline"><span class="eqlabel">누적</span>누적(x) = 1 − SWU(x → x_P) / SWU(x_F → x_P)</div>
+        </div>
+        <div>
+          <p><b class="tk">V(0.5)=0</b>(반반이면 분리가치 없음)이고 양 끝 x→0, x→1에서 무한대로 발산한다. 곡선이 위로 볼록해 <b class="tk">저농축 구간의 미세한 농도 상승</b>이 큰 가치 변화를 만든다.</p>
+          <p>천연(0.72%)→4.5%로 가는 데 이미 천연→90% 전체 SWU의 약 <b class="tk">70%</b>가 소모된다 — 무기급으로의 "마지막 구간"은 의외로 싸다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Cascade -->
+  <section class="mod" id="cascade">
+    <div class="mod-head"><span class="mod-num">03</span><h2>이상 캐스케이드 단수</h2></div>
+    <p class="lead">한 단의 분리계수 α가 작으면 목표 농도까지 수천 개의 단이 필요하다. 이상 캐스케이드는 단마다 흐름을 최적으로 줄여(테이퍼) 총 분리작업단위를 최소화한다. α는 heads/tails 전체 분리계수이며, 대칭단에서 단당 존재비 전진은 √α다.</p>
+    <div class="formula">이상 단수  N = ln(R_P / R_W) / ln(√α),   R = x/(1−x)</div>
+    <div class="grid">
+      <div class="controls">
+        <h3>입력</h3>
+        <div class="ctl"><label>단 분리계수 α <span class="val"><input type="number" class="numin" id="al_n" min="1.002" max="2" step="0.002" value="1.3"></span></label><input type="range" id="al" min="1.002" max="2" step="0.002" value="1.3"></div>
+        <div class="ctl"><label>공급 x_F <span class="val"><input type="number" class="numin" id="cxf_n" min="0.3" max="5" step="0.01" value="0.72"><span class="unit">%</span></span></label><input type="range" id="cxf" min="0.3" max="5" step="0.01" value="0.72"></div>
+        <div class="ctl"><label>제품 x_P <span class="val"><input type="number" class="numin" id="cxp_n" min="1" max="97" step="0.1" value="4.5"><span class="unit">%</span></span></label><input type="range" id="cxp" min="1" max="97" step="0.1" value="4.5"></div>
+        <div class="ctl"><label>감손 x_W <span class="val"><input type="number" class="numin" id="cxw_n" min="0.1" max="0.6" step="0.01" value="0.25"><span class="unit">%</span></span></label><input type="range" id="cxw" min="0.1" max="0.6" step="0.01" value="0.25"></div>
+        <div class="ctl"><label style="margin-bottom:8px">방법 α 프리셋</label>
+          <div class="seg" id="cas-presets">
+            <button data-al="1.0043">확산 1.0043</button>
+            <button data-al="1.3">원심 1.3</button>
+            <button data-al="1.5">고성능 1.5</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="viz"><canvas id="cv_cascade" height="300"></canvas></div>
+        <div class="readouts">
+          <div class="ro hi"><div class="k">총 이상 단수 N</div><div class="v" id="o_N">62</div></div>
+          <div class="ro"><div class="k">농축부 단수</div><div class="v" id="o_ne">44</div></div>
+          <div class="ro cy"><div class="k">감손부 단수</div><div class="v" id="o_ns">18</div></div>
+        </div>
+        <div class="note" id="cas-note"></div>
+      </div>
+    </div>
+    <div class="explain">
+      <h4>이 시뮬레이터가 쓰는 수학</h4>
+      <p class="sub">존재비 R을 쓰면 이상 캐스케이드의 단수가 로그 하나로 떨어진다.</p>
+      <div class="grid2">
+        <div>
+          <div class="eqline"><span class="eqlabel">존재비</span>R = x / (1 − x)</div>
+          <div class="eqline"><span class="eqlabel">단당 전진</span>R_(s+1) / R_s = √α  (대칭단 heads/tails = α)</div>
+          <div class="eqline"><span class="eqlabel">총 단수</span>N = ln(R_P / R_W) / ln√α = 2·ln(R_P/R_W) / ln α</div>
+          <div class="eqline"><span class="eqlabel">구역별</span>N_e = ln(R_P/R_F)/ln√α,  N_s = ln(R_F/R_W)/ln√α</div>
+        </div>
+        <div>
+          <p>한 단이 존재비 R을 √α배씩 밀어올리므로, 목표까지 필요한 단수는 <b class="tk">R의 로그를 ln√α로 나눈 값</b>이다. <b class="tk">α</b>=단일 단의 heads/tails 분리계수.</p>
+          <p>α−1이 작을수록 N이 폭증한다: 기체확산 α≈1.0043은 <b class="tk">~3,800단</b>, 원심분리 α≈1.3은 <b class="tk">~62단</b>. 이 격차가 원심분리기가 확산법을 대체한 핵심 이유다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Centrifuge -->
+  <section class="mod" id="centrifuge">
+    <div class="mod-head"><span class="mod-num">04</span><h2>원심분리기 분리능력</h2></div>
+    <p class="lead">이상(Dirac) 최대 분리능력은 주변속도의 <b style="color:var(--amber)">4제곱(v⁴)</b>에 비례한다. 그러나 실제 기계는 고속으로 갈수록 재료 응력(σ∝ρv²)·진공 코어 확대·내부 역류/처리량 한계 때문에 이 성장이 둔화되어 <b style="color:var(--cyan)">v²에 가까운 경향</b>을 보인다. 아래는 두 곡선을 함께 보여준다.</p>
+    <div class="formula">이상 상한  δU_max = (π/2)·L·ρD·(ΔM·v_a²/2RT)²  (∝ v⁴)   |   실용 경향  δU ≈ δU_max / (1 + (v_a/v_c)²)  (고속 → ∝ v²)</div>
+    <div class="grid">
+      <div class="controls">
+        <h3>기계 파라미터</h3>
+        <div class="ctl"><label>주변속도 v_a <span class="val"><input type="number" class="numin" id="va_n" min="150" max="1000" step="5" value="500"><span class="unit">m/s</span></span></label><input type="range" id="va" min="150" max="1000" step="5" value="500"></div>
+        <div class="ctl"><label>로터 길이 L <span class="val"><input type="number" class="numin" id="L_n" min="0.3" max="6" step="0.1" value="2"><span class="unit">m</span></span></label><input type="range" id="L" min="0.3" max="6" step="0.1" value="2"></div>
+        <div class="ctl"><label>기체 온도 T <span class="val"><input type="number" class="numin" id="T_n" min="280" max="360" step="1" value="310"><span class="unit">K</span></span></label><input type="range" id="T" min="280" max="360" step="1" value="310"></div>
+        <div class="ctl"><label>전이 속도 v_c <span class="val"><input type="number" class="numin" id="vc_n" min="250" max="900" step="10" value="500"><span class="unit">m/s</span></span></label><input type="range" id="vc" min="250" max="900" step="10" value="500"></div>
+        <div class="ctl"><label style="margin-bottom:8px">세대 프리셋</label>
+          <div class="seg" id="cf-presets">
+            <button data-va="350" data-l="1">초기형</button>
+            <button data-va="500" data-l="2">1세대</button>
+            <button data-va="700" data-l="3">현대형</button>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="legend">
+          <span><i style="background:var(--amber)"></i>이상 Dirac 상한 (∝ v⁴)</span>
+          <span><i style="background:var(--cyan)"></i>실용 경향 (고속 → ∝ v²)</span>
+        </div>
+        <div class="viz"><canvas id="cv_cf" height="300"></canvas></div>
+        <div class="readouts">
+          <div class="ro cy"><div class="k">실용 δU 추정</div><div class="v" id="o_du">23 <small>SWU/년</small></div></div>
+          <div class="ro hi"><div class="k">이상 δU (v⁴ 상한)</div><div class="v" id="o_dui">46 <small>SWU/년</small></div></div>
+          <div class="ro"><div class="k">국소 지수 d(lnδU)/d(lnv)</div><div class="v" id="o_exp">2.9</div></div>
+          <div class="ro"><div class="k">LEU 1t/년 기계수(실용)</div><div class="v" id="o_nmach">≈</div></div>
+        </div>
+        <div class="note" id="cf-note"></div>
+      </div>
+    </div>
+    <div class="specbox">
+      <button class="spectoggle" id="cfspec-btn" aria-expanded="false"><span class="chev">▸</span>원심분리기 상세 스펙 — 세대별 설계 특성 (Glaser 2008, Table 1·2) · 클릭하여 펼치기</button>
+      <div class="specpanel" id="cfspec-panel">
+        <div>
+          <div class="spectitle">Table 1 · 주요 원심분리기 세대의 추정 설계 특성</div>
+          <div class="spectbl"><table class="spec">
+            <thead><tr><th>형식</th><th>원기계</th><th>배치 시기</th><th>재료</th><th>속도</th><th>직경</th><th>길이</th><th>분리능력</th></tr></thead>
+            <tbody>
+              <tr><td>—</td><td>Zippe</td><td>1940s–50s</td><td>알루미늄</td><td>350 m/s</td><td>7.4 cm</td><td>0.3 m</td><td>0.44 SWU/yr</td></tr>
+              <tr><td>P-1</td><td>SNOR/CNOR</td><td>1960s–70s</td><td>알루미늄</td><td>350 m/s</td><td>10 cm</td><td>2.0 m</td><td>2–3 SWU/yr</td></tr>
+              <tr><td>P-2</td><td>G-2</td><td>1960s–70s</td><td>마레이징강</td><td>485 m/s</td><td>15 cm</td><td>1.0 m</td><td>5–6 SWU/yr</td></tr>
+              <tr><td>P-3</td><td>4-M</td><td>Early 1980s</td><td>마레이징강</td><td class="est">(485 m/s)</td><td>n/a</td><td>2.0 m</td><td>12 SWU/yr</td></tr>
+              <tr><td>P-4</td><td>SLM (TC-10)</td><td>Late 1980s</td><td>마레이징강</td><td>500 m/s</td><td>15 cm</td><td>3.2 m</td><td>21 SWU/yr</td></tr>
+              <tr><td>—</td><td>TC-11</td><td>Late 1980s</td><td>탄소섬유</td><td class="est">(600 m/s)</td><td>n/a</td><td class="est">(3.0 m)</td><td>n/a</td></tr>
+              <tr><td>—</td><td>TC-12</td><td>1990s</td><td>탄소섬유</td><td class="est">(620 m/s)</td><td class="est">(20 cm)</td><td class="est">(3.0 m)</td><td>40 SWU/yr</td></tr>
+              <tr><td>—</td><td>TC-21</td><td>2000s</td><td>탄소섬유</td><td class="est">(770 m/s)</td><td class="est">(20 cm)</td><td class="est">(5.0 m)</td><td>100 SWU/yr</td></tr>
+              <tr><td>—</td><td>AC100</td><td>2000s</td><td>탄소섬유</td><td class="est">(900 m/s)</td><td class="est">(60 cm)</td><td class="est">(12.0 m)</td><td>330 SWU/yr</td></tr>
+            </tbody>
+          </table></div>
+          <div class="specnote">괄호 값은 저자 추정치. P-1~P-4는 확산 이후 원심분리 세대(알루미늄→마레이징강), TC/AC 계열은 탄소섬유 현대형. 출처: A. Glaser, “Characteristics of the Gas Centrifuge for Uranium Enrichment…”, Science &amp; Global Security 16 (2008), Table 1.</div>
+        </div>
+        <div>
+          <div class="spectitle">Table 2 · 가상 원심분리기의 설계·성능 특성 (T=320 K, θ=0.50)</div>
+          <div class="spectbl"><table class="spec">
+            <thead><tr><th>파라미터</th><th>표준1 (P1형)</th><th>표준2 (P2형)</th><th>고급1 (GSR Rome)</th><th>고급2</th><th>고급3</th></tr></thead>
+            <tbody>
+              <tr><td>v_a (m/s) 주변속도</td><td>320</td><td>485</td><td>600</td><td>750</td><td>750</td></tr>
+              <tr><td>Z (cm) 로터 길이</td><td>180</td><td>100</td><td>200</td><td>500</td><td>1000</td></tr>
+              <tr><td>d (cm) 직경</td><td>10</td><td>15</td><td>20</td><td>20</td><td>60</td></tr>
+              <tr><td>δU_Dirac (SWU/yr) 이상상한</td><td>5.0</td><td>13.0</td><td>60.7</td><td>370</td><td>740</td></tr>
+              <tr><td>r₁/r₂ 코어 반경비</td><td>0.534</td><td>0.746</td><td>0.843</td><td>0.902</td><td>0.902</td></tr>
+              <tr><td>효율 (Efficiency)</td><td>0.564</td><td>0.465</td><td>0.340</td><td>0.263</td><td>0.263</td></tr>
+              <tr><td>δU_Raetz (SWU/yr) 실효</td><td>2.5</td><td>6.0</td><td>20.6</td><td>97</td><td>195</td></tr>
+              <tr class="subrow"><td colspan="6">역류/피드 비 (Countercurrent-to-Feed) k = 2.0</td></tr>
+              <tr><td>F* (mg/s)</td><td>12.6</td><td>15.0</td><td>51.4</td><td>214</td><td>429</td></tr>
+              <tr><td>αβ</td><td>1.29</td><td>1.39</td><td>1.39</td><td>1.41</td><td>1.41</td></tr>
+              <tr class="subrow"><td colspan="6">역류/피드 비 k = 3.0</td></tr>
+              <tr><td>F* (mg/s)</td><td>6.4</td><td>7.7</td><td>26.2</td><td>109</td><td>219</td></tr>
+              <tr><td>αβ</td><td>1.40</td><td>1.54</td><td>1.54</td><td>1.58</td><td>1.58</td></tr>
+              <tr class="subrow"><td colspan="6">역류/피드 비 k = 4.0</td></tr>
+              <tr><td>F* (mg/s)</td><td>3.9</td><td>4.6</td><td>15.9</td><td>66</td><td>132</td></tr>
+              <tr><td>αβ</td><td>1.52</td><td>1.70</td><td>1.70</td><td>1.74</td><td>1.74</td></tr>
+            </tbody>
+          </table></div>
+          <div class="specnote">모든 값은 T=320 K, θ=0.50 기준이며 P1형 속도는 320 m/s로 낮춰 적용. δU_Dirac은 이상(Dirac) 상한, δU_Raetz는 효율을 반영한 실효 분리능력. 역류/피드 비 k가 클수록 단당 α·β(분리계수)는 커지나 처리량 F*는 감소. 출처: 위와 동일, Table 2.</div>
+        </div>
+      </div>
+    </div>
+    <div class="explain">
+      <h4>이 시뮬레이터가 쓰는 수학</h4>
+      <p class="sub">원심분리기의 힘은 회전이 만드는 반경 방향 밀도 기울기에서 나온다.</p>
+      <div class="grid2">
+        <div>
+          <div class="eqline"><span class="eqlabel">반경 밀도</span>ρ(r)/ρ(0) = exp[ M·v_a² / (2RT) ]   (v_a = ω·r_wall)</div>
+          <div class="eqline"><span class="eqlabel">이상 상한</span>δU_max = (π/2)·L·ρD·[ ΔM·v_a² / (2RT) ]²  ∝ v_a⁴</div>
+          <div class="eqline"><span class="eqlabel">실용 경향</span>δU ≈ δU_max / (1 + (v_a/v_c)²)</div>
+          <div class="eqline"><span class="eqlabel">국소 지수</span>d(ln δU)/d(ln v) = 4 − 2/(1 + (v_c/v_a)²)</div>
+        </div>
+        <div>
+          <p>이상(Dirac) 상한은 주변속도의 <b class="tk">4제곱</b>에 비례한다 — 속도를 올리는 것이 길이·압력보다 압도적으로 효과적인 이유. <b class="tk">L</b>=로터 길이, <b class="tk">ΔM</b>=동위원소 질량차, <b class="tk">T</b>=온도.</p>
+          <p>그러나 벽 응력 <b class="tk">σ = ρv²</b>·진공 코어 확대·처리량 한계가 고속 성장을 꺾어, 전이속도 <b class="tk">v_c</b>를 넘으면 실효 지수가 <b class="tk">v²에 가깝게</b> 둔화된다. 두 곡선(앰버=v⁴ 상한, 시안=실용)의 벌어짐이 그 손실이다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Cascade design -->
+  <section class="mod" id="design">
+    <div class="mod-head"><span class="mod-num">05</span><h2>캐스케이드 설계기 (이상 √α)</h2></div>
+    <p class="lead">공급·제품·감손 농도와 단일 원심분리기 사양(α, δU)을 주면, 이상 캐스케이드의 농축부·감손부 단수와 <b>단별 최소 기계 수</b>를 산출한다. 유량이 공급단에서 최대가 되므로 기계 배치는 <b style="color:var(--amber)">다이아몬드형</b>이 된다. 감손류는 감손부 내부 하향류로 순환하고 최종 W만 배출된다.</p>
+    <div class="formula">단수 N=ln(R_P/R_W)/ln√α · 단별 기계수=⌈J·b/δU⌉ · J=H/θ · H(농축)=P(x_P−x)/(x'−x) · H(감손)=W(x−x_W)/(x−x'')</div>
+    <div class="grid">
+      <div class="controls">
+        <h3>농도 (%)</h3>
+        <div class="ctl"><label>제품 x_P <span class="val"><input type="number" class="numin" id="dxp_n" min="0.5" max="99.9" step="0.1" value="4.5"><span class="unit">%</span></span></label><input type="range" id="dxp" min="0.5" max="99.9" step="0.1" value="4.5"></div>
+        <div class="ctl"><label>공급 x_F <span class="val"><input type="number" class="numin" id="dxf_n" min="0.1" max="50" step="0.01" value="0.72"><span class="unit">%</span></span></label><input type="range" id="dxf" min="0.1" max="50" step="0.01" value="0.72"></div>
+        <div class="ctl"><label>감손 x_W <span class="val"><input type="number" class="numin" id="dxw_n" min="0.05" max="5" step="0.01" value="0.25"><span class="unit">%</span></span></label><input type="range" id="dxw" min="0.05" max="5" step="0.01" value="0.25"></div>
+        <div class="seg" id="des-scen" style="margin-bottom:16px">
+          <button data-xp="4.5">LEU 4.5%</button><button data-xp="19.75">HALEU 20%</button><button data-xp="90">HEU 90%</button>
+        </div>
+        <h3>단일 기계</h3>
+        <div class="ctl"><label>분리계수 α <span class="val"><input type="number" class="numin" id="dal_n" min="1.02" max="2" step="0.01" value="1.3"></span></label><input type="range" id="dal" min="1.02" max="2" step="0.01" value="1.3"></div>
+        <div class="ctl"><label>대당 δU <span class="val"><input type="number" class="numin" id="ddu_n" min="0.5" max="100" step="0.5" value="5"><span class="unit">SWU/yr</span></span></label><input type="range" id="ddu" min="0.5" max="100" step="0.5" value="5"></div>
+        <div class="seg" id="des-mach" style="margin-bottom:16px">
+          <button data-al="1.20" data-du="2">P1</button><button data-al="1.30" data-du="5" class="on">P2</button><button data-al="1.50" data-du="40">현대형</button>
+        </div>
+        <h3>규모</h3>
+        <div class="seg" id="des-scale" style="margin-bottom:10px">
+          <button data-mode="product" class="on">제품 kg-U/년</button><button data-mode="swu">SWU/년</button><button data-mode="machines">기계 수</button>
+        </div>
+        <div class="ctl"><label>규모값 <span class="val"><input type="number" class="numin" id="dscale_n" min="1" step="1" value="1000" style="width:96px"><span class="unit" id="dscale_u">kg-U/yr</span></span></label></div>
+        <h3>경제 단가</h3>
+        <div class="ctl"><label>원료 c_F <span class="val"><input type="number" class="numin" id="dcf_n" min="1" step="1" value="100" style="width:82px"><span class="unit">$/kg-U</span></span></label></div>
+        <div class="ctl"><label>분리작업단위 c_SWU <span class="val"><input type="number" class="numin" id="dcs_n" min="1" step="1" value="100" style="width:82px"><span class="unit">$/SWU</span></span></label></div>
+        <div class="seg" id="des-opt"><button id="dopt-btn">tails 경제 최적화: OFF</button></div>
+      </div>
+      <div>
+        <div class="viz"><canvas id="cv_design" height="300"></canvas></div>
+        <div class="readouts" style="grid-template-columns:repeat(3,1fr)">
+          <div class="ro hi"><div class="k">총 기계 수</div><div class="v" id="d_tot">1,469 <small>대</small></div></div>
+          <div class="ro"><div class="k">총 단수 N</div><div class="v" id="d_N">22</div></div>
+          <div class="ro cy"><div class="k">농축부 / 감손부</div><div class="v" id="d_stg">14 / 8</div></div>
+          <div class="ro"><div class="k">원료 F</div><div class="v" id="d_F">9,043 <small>kg-U/yr</small></div></div>
+          <div class="ro"><div class="k">총 분리작업단위 ΔU</div><div class="v" id="d_swu">6,800 <small>SWU/yr</small></div></div>
+          <div class="ro"><div class="k">공급단 / 최대 기계</div><div class="v" id="d_peak">8 / 158</div></div>
+        </div>
+        <div class="mbwrap">
+          <div class="mbtitle">물질수지 · 스트림 분석 (연간)</div>
+          <table class="mbtab">
+            <thead><tr><th>스트림</th><th>농축도 x (%)</th><th>양 (kg-U/년)</th><th>제품 1kg당</th></tr></thead>
+            <tbody id="d_mb"></tbody>
+          </table>
+        </div>
+        <div class="note" id="design-note"></div>
+        <div class="tabbar">
+          <span class="lbl">단별 상세표 (조성·유량·기계 수)</span>
+          <button class="dlbtn" id="d_csv">⤓ CSV 다운로드</button>
+        </div>
+        <div class="tablewrap">
+          <table class="dtab">
+            <thead><tr>
+              <th>단</th><th>구역</th><th>조성 x(%)</th><th>농축 x&#39;(%)</th><th>θ(cut)</th>
+              <th>상향유량 H</th><th>공급유량 J</th><th>기계 수</th>
+            </tr></thead>
+            <tbody id="d_tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="explain">
+      <h4>이 시뮬레이터가 쓰는 수학</h4>
+      <p class="sub">이상 캐스케이드를 단 하나씩 따라가며 조성·유량·기계 수를 계산한다(감손류는 내부 순환).</p>
+      <div class="grid2">
+        <div>
+          <div class="eqline"><span class="eqlabel">단수</span>N = ln(R_P/R_W)/ln√α,  R_s = R_F·(√α)^(s − N_s)</div>
+          <div class="eqline"><span class="eqlabel">단별 heads/tails</span>x′ = x(√α·R_s),  x″ = x(R_s/√α)</div>
+          <div class="eqline"><span class="eqlabel">컷</span>θ = (x_s − x″)/(x′ − x″)</div>
+          <div class="eqline"><span class="eqlabel">상향유량</span>H = P(x_P − x)/(x′ − x) [농축] · W(x − x_W)/(x − x″) [감손]</div>
+          <div class="eqline"><span class="eqlabel">기계 수</span>J = H/θ,  dU_s = J·[θV(x′)+(1−θ)V(x″)−V(x)],  n_s = ⌈dU_s/δU⌉</div>
+        </div>
+        <div>
+          <p>각 단은 입구 조성 <b class="tk">x</b>를 heads <b class="tk">x′</b>와 tails <b class="tk">x″</b>로 가르고, 그 비율이 컷 <b class="tk">θ</b>다. 상향유량 H는 위쪽에서 요구되는 물질수지로 정해지고, 단별 분리작업 <b class="tk">dU_s</b>를 대당 δU로 나눠 올림하면 그 단의 최소 기계 수가 된다.</p>
+          <p>유량이 <b class="tk">공급단에서 최대</b>가 되어 양 끝으로 줄기 때문에 기계 배치가 <b class="tk">다이아몬드형</b>이다. 모든 단의 dU_s를 더하면 총 분리작업량 ΔU와 일치한다(검증).</p>
+          <p>경제 최적화는 감손농도를 움직여 <b class="tk">총비용 = c_F·F + c_SWU·ΔU</b>를 최소로 만드는 x_W*를 찾는다 — 원료가 비싸면 더 짜내고(x_W↓), SWU가 비싸면 덜 짜낸다(x_W↑).</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Breakout scenarios -->
+  <section class="mod" id="breakout">
+    <div class="mod-head"><span class="mod-num">06</span><h2>Breakout 시나리오 분석</h2></div>
+    <p class="lead">평상시 천연→4.5% LEU(PWR 연료)를 만드는 농축 시설이 90%+ HEU로 전환하는 경로를, <b>3가지 재구성 방법 × 2가지 피드 = 6개 시나리오</b>로 비교한다(보고서 Part 9.2 · Glaser 2008). — 방법: <b style="color:var(--green)">최적 재구성</b>(이상 캐스케이드, 유량 완전 최적화) · <b style="color:var(--cyan)">비최적 재구성</b>(사각 캐스케이드, 유량 미최적 → 효율 η&lt;1) · <b style="color:var(--red)">배치 재순환</b>(재배관 없이 반복 재급입). 피드: <b>천연 0.72%</b> 또는 <b>사전농축 LEU</b>(재고 한정). 모든 입력값은 변경 가능하다.</p>
+    <div class="grid">
+      <div class="controls">
+        <h3>시설 · 기계</h3>
+        <div class="ctl"><label>원심분리기 갯수 <span class="val"><input type="number" class="numin" id="bnmach_n" min="1" step="10" value="1600" style="width:88px"><span class="unit">대</span></span></label></div>
+        <div class="ctl"><label>대당 δU <span class="val"><input type="number" class="numin" id="bdu_n" min="0.5" step="0.5" value="5"><span class="unit">SWU/yr</span></span></label></div>
+        <div class="ctl"><label>시설 용량 (= δU × 갯수) <span class="val"><b id="bswu_disp" style="font-family:var(--mono);color:var(--cyan);font-size:14px">8,000</b><span class="unit">SWU/년</span></span></label></div>
+        <div class="ctl"><label>분리계수 α <span class="val"><input type="number" class="numin" id="bal_n" min="1.02" max="2" step="0.01" value="1.30"></span></label></div>
+        <div class="seg" id="bo-mach" style="margin-bottom:16px"><button data-al="1.20" data-du="2">P1</button><button data-al="1.30" data-du="5" class="on">P2</button><button data-al="1.50" data-du="40">현대형</button></div>
+        <h3>방법 효율</h3>
+        <div class="ctl"><label>비최적 재구성 효율 η <span class="val"><input type="number" class="numin" id="bnopt_n" min="0.2" max="1" step="0.01" value="0.81"></span></label></div>
+        <div class="note" style="margin:0 0 4px;font-size:11.5px">사각 캐스케이드 이론값 η≈8/π²≈0.81(유량 완전 미최적=~0.2 하한, 계단식 부분재구성=0.9+). 필요시 조정.</div>
+        <h3>목표 · 피드</h3>
+        <div class="ctl"><label>HEU 목표 <span class="val"><input type="number" class="numin" id="bxheu_n" min="20" max="97" step="0.5" value="90"><span class="unit">%</span></span></label></div>
+        <div class="ctl"><label>사전농축 LEU 농도 <span class="val"><input type="number" class="numin" id="bleu_n" min="1" max="20" step="0.1" value="4.5"><span class="unit">%</span></span></label></div>
+        <div class="ctl"><label>LEU 재고 <span class="val"><input type="number" class="numin" id="bstock_n" min="0" step="0.25" value="1"><span class="unit">년치</span></span></label></div>
+        <div class="ctl"><label>HEU tails <span class="val"><input type="number" class="numin" id="bwt_n" min="0.1" max="0.6" step="0.01" value="0.25"><span class="unit">%</span></span></label></div>
+        <div class="ctl"><label>1 SQ (U-235) <span class="val"><input type="number" class="numin" id="btgt_n" min="1" step="1" value="25"><span class="unit">kg</span></span></label></div>
+        <h3>시간 파라미터</h3>
+        <div class="ctl"><label>완전 재배관(최적) <span class="val"><input type="number" class="numin" id="brepf_n" min="0" step="5" value="60"><span class="unit">일</span></span></label></div>
+        <div class="ctl"><label>부분 재배관(비최적) <span class="val"><input type="number" class="numin" id="brepp_n" min="0" step="5" value="30"><span class="unit">일</span></span></label></div>
+        <div class="ctl"><label>평형시간(회당) <span class="val"><input type="number" class="numin" id="beq_n" min="0" step="0.5" value="1"><span class="unit">일</span></span></label></div>
+        <div class="ctl"><label style="display:block;margin-bottom:6px">배치 전환점 (%)</label><input type="text" class="numin" id="bcuts_n" value="0.72, 4.5, 20, 50, 90" style="width:100%;text-align:left"></div>
+      </div>
+      <div>
+        <div class="mbwrap">
+          <div class="mbtitle">6시나리오 비교 (3방법 × 2피드, 시설 규모 기준)</div>
+          <table class="mbtab">
+            <thead><tr><th>시나리오</th><th>SWU/kg-HEU</th><th>연간 HEU</th><th>손실%</th><th>준비일</th><th>1SQ 총(일)</th></tr></thead>
+            <tbody id="b_cmp"></tbody>
+          </table>
+        </div>
+        <div class="viz" style="margin-top:14px"><canvas id="cv_break" height="300"></canvas></div>
+        <div class="note" id="break-note"></div>
+        <div class="tabbar">
+          <span class="lbl">배치 재순환(천연 피드) 상세 — tails 상승 → 농축물질 손실</span>
+          <button class="dlbtn" id="b_csv">⤓ CSV 다운로드</button>
+        </div>
+        <div class="tablewrap" style="max-height:200px">
+          <table class="dtab"><thead><tr><th>배치</th><th>급입(%)</th><th>제품(%)</th><th>tails(%)</th><th>원료(kg/kg-HEU)</th></tr></thead>
+          <tbody id="b_tbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+    <div class="explain">
+      <h4>이 시뮬레이터가 쓰는 수학</h4>
+      <p class="sub">6개 시나리오 = {최적 재구성 · 비최적 재구성 · 배치 재순환} × {천연 피드 · LEU 피드}. 셋의 차이는 "같은 기계로 얼마나 효율적으로 SWU를 쓰는가"다.</p>
+      <div class="grid2">
+        <div>
+          <div class="eqline"><span class="eqlabel">시설 용량</span>ΔU_plant = N_기계 × δU_대당</div>
+          <div class="eqline"><span class="eqlabel">최적 재구성</span>rate = ΔU_plant / SWU_kg,  SWU_kg = swu(x_f→x_HEU)</div>
+          <div class="eqline"><span class="eqlabel">비최적(사각)</span>rate = ΔU_plant·η / SWU_kg  (유효 SWU/kg = SWU_kg/η)</div>
+          <div class="eqline"><span class="eqlabel">배치 재순환</span>S = R(천연)/R(tails) 고정 → 배치마다 tails↑,  SWU_kg ≫ 이상</div>
+          <div class="eqline"><span class="eqlabel">1 SQ 시간</span>총 = 준비(재배관+평형) + 생산(HEU질량 / rate)</div>
+        </div>
+        <div>
+          <p>SWU/kg-HEU 자체는 <b class="tk">열역학적으로 고정</b>(가치함수로 계산)이라 캐스케이드 모양과 무관하다. 방법이 가르는 것은 <b class="tk">기계 활용 효율</b>이다:</p>
+          <ul>
+            <li><b class="tk">최적 재구성</b>: 유량을 이상적으로 테이퍼 → 기계가 정격 δU를 100% 발휘(η=1). 최고효율, 그러나 완전 재배관 셋업 최장.</li>
+            <li><b class="tk">비최적 재구성</b>: 유량 미최적(사각) → 혼합 손실로 같은 순분리에 더 많은 기계 필요 → 유효효율 <b class="tk">η&lt;1</b>. 부분 재배관.</li>
+            <li><b class="tk">배치 재순환</b>: 재배관 0(즉시)이나, 고정 캐스케이드의 strip factor S가 고정이라 배치마다 tails가 상승(0.25→1.6→8→34%)하며 농축물질을 대량 폐기 → SWU/kg 급증.</li>
+          </ul>
+          <p><b class="tk">피드</b>: 천연(0.72%)은 무제한이나 SWU/kg 큼. 사전농축 LEU(x_L)는 SWU/kg이 훨씬 작아 최속이지만 <b class="tk">재고량이 상한</b>(부족분은 천연 피드로 보충 → 시간 증가). 준비시간은 배치 &lt; 부분재배관 &lt; 완전재배관 순 — <b class="tk">효율과 셋업의 트레이드오프</b>다.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<footer><div class="wrap">
+  <span>동위원소 분리 이론 해설보고서 · 인터랙티브 부록</span>
+  <span style="font-family:var(--mono);color:var(--dim)">Karl Cohen (1951) · Dirac · Peierls 계보</span>
+</div></footer>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const V=x=>{x=clamp(x,1e-9,1-1e-9);return (2*x-1)*Math.log(x/(1-x));};
+function streams(xf,xp,xw){return {FP:(xp-xw)/(xf-xw), WP:(xp-xf)/(xf-xw)};}
+function swuPer(xf,xp,xw){const {FP,WP}=streams(xf,xp,xw);return V(xp)+WP*V(xw)-FP*V(xf);}
+const C={ink:'#0f1b2d',line:'#22384f',line2:'#2c4864',amber:'#f2b24a',cyan:'#4fd6c9',
+  red:'#e8674f',violet:'#a98ce0',green:'#5fc88a',text:'#e8eef6',muted:'#9db1c8'};
+function setup(cv,h){const dpr=Math.max(1,window.devicePixelRatio||1);const w=cv.clientWidth;
+  cv.width=w*dpr;cv.height=h*dpr;cv.style.height=h+'px';const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,w,h);return {ctx,w,h};}
+function fillPct(el){const p=(el.value-el.min)/(el.max-el.min)*100;el.style.setProperty('--fill',p+'%');}
+function setNum(id,val){const n=$(id+'_n'); if(n && document.activeElement!==n) n.value=val;}
+function axes(ctx,x0,y0,x1,y1,xlab,ylab){
+  ctx.strokeStyle=C.line2;ctx.lineWidth=1;ctx.beginPath();
+  ctx.moveTo(x0,y0);ctx.lineTo(x0,y1);ctx.lineTo(x1,y1);ctx.stroke();
+  ctx.fillStyle=C.muted;ctx.font='11px ui-monospace,monospace';
+  ctx.textAlign='center';ctx.fillText(xlab,(x0+x1)/2,y0+30);
+  ctx.save();ctx.translate(x0-38,(y0+y1)/2);ctx.rotate(-Math.PI/2);ctx.fillText(ylab,0,0);ctx.restore();
+}
+function grid(ctx,x0,y0,x1,y1,nx,ny){ctx.strokeStyle='rgba(44,72,100,.35)';ctx.lineWidth=1;
+  for(let i=1;i<nx;i++){const x=x0+(x1-x0)*i/nx;ctx.beginPath();ctx.moveTo(x,y1);ctx.lineTo(x,y0);ctx.stroke();}
+  for(let i=1;i<ny;i++){const y=y1+(y0-y1)*i/ny;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();}}
+
+/* ---------- 1. SWU ---------- */
+function drawSWU(){
+  const xf=+$('xf').value/100, xp=+$('xp').value/100, xw=+$('xw').value/100, P=+$('pmass').value;
+  setNum('xf',(+$('xf').value).toFixed(2)); setNum('xp',(+$('xp').value).toFixed(1));
+  setNum('xw',(+$('xw').value).toFixed(2)); setNum('pmass',P);
+  ['xf','xp','xw','pmass'].forEach(id=>fillPct($(id)));
+  if(!(xf>xw && xp>xf)){$('swu-note').textContent='농도 조건: 감손 < 공급 < 제품 이어야 합니다.';return;}
+  const {FP,WP}=streams(xf,xp,xw); const swukg=swuPer(xf,xp,xw);
+  const F=FP*P, W=WP*P, SWU=swukg*P;
+  $('o_f').innerHTML=F.toFixed(F<10?2:1)+' <small>kg</small>';
+  $('o_w').innerHTML=W.toFixed(W<10?2:1)+' <small>kg</small>';
+  $('o_swu').innerHTML=(SWU>=1000?Math.round(SWU).toLocaleString():SWU.toFixed(SWU<10?2:0))+' <small>SWU</small>';
+  $('o_swukg').textContent=swukg.toFixed(2);
+  $('swu-note').textContent=`제품 1kg을 얻으려면 천연우라늄 ${FP.toFixed(1)}kg이 필요하고 ${WP.toFixed(1)}kg이 감손폐기물로 버려진다.`;
+  const {ctx,w,h}=setup($('cv_swu'),300);
+  const x0=54,y0=h-34,x1=w-18,y1=18;
+  grid(ctx,x0,y1,x1,y0,8,5); axes(ctx,x0,y0,x1,y1,'농도 x','V(x)');
+  const XM=1.0, YM=7.2;
+  const PX=x=>x0+(x1-x0)*x/XM, PY=v=>y0-(y0-y1)*Math.min(v,YM)/YM;
+  ctx.strokeStyle=C.amber;ctx.lineWidth=2.4;ctx.beginPath();
+  for(let i=0;i<=300;i++){const x=1e-4+i/300*(1-2e-4);const px=PX(x),py=PY(V(x));i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+  ctx.stroke();
+  const pts=[['x_W',xw,C.cyan],['x_F',xf,C.muted],['x_P',xp,C.red]];
+  pts.forEach(([lab,x,col])=>{const px=PX(x),py=PY(V(x));
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(px,py,4.5,0,7);ctx.fill();
+    ctx.strokeStyle=col;ctx.setLineDash([3,3]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px,y0);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=col;ctx.font='11px ui-monospace';ctx.textAlign='center';ctx.fillText(lab,px,py-9);});
+}
+
+/* ---------- 2. value ---------- */
+function drawValue(){
+  const x=+$('vx').value/100; fillPct($('vx')); setNum('vx',(+$('vx').value).toFixed(1));
+  $('o_vval').textContent=V(x).toFixed(2);
+  const xw=0.0025,xh=0.90,xf=0.0072;
+  const tot=swuPer(xf,xh,xw);
+  const cum = x>=xf? (1-swuPer(Math.min(x,xh-1e-4),xh,xw)/tot)*100 : 0;
+  $('o_cum').innerHTML=(x>=xh?100:Math.max(0,cum)).toFixed(0)+' <small>%</small>';
+  const {ctx,w,h}=setup($('cv_value'),300);
+  const x0=54,y0=h-40,x1=w-18,y1=18;
+  grid(ctx,x0,y1,x1,y0,8,5); axes(ctx,x0,y0,x1,y1,'농도 x (로그, %)','');
+  const lx0=Math.log10(0.001), lx1=Math.log10(0.97);
+  const PX=x=>x0+(x1-x0)*(Math.log10(x)-lx0)/(lx1-lx0);
+  const YV=7.2, PYv=v=>y0-(y0-y1)*Math.min(v,YV)/YV;
+  const PYc=c=>y0-(y0-y1)*c/100;
+  ctx.strokeStyle=C.amber;ctx.lineWidth=2.2;ctx.beginPath();
+  for(let i=0;i<=300;i++){const xx=Math.pow(10,lx0+(lx1-lx0)*i/300);const px=PX(xx),py=PYv(V(xx));i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+  ctx.stroke();
+  ctx.strokeStyle=C.cyan;ctx.lineWidth=2.2;ctx.setLineDash([5,4]);ctx.beginPath();
+  for(let i=0;i<=300;i++){const xx=Math.pow(10,lx0+(lx1-lx0)*i/300);if(xx<xf)continue;
+    const c=(1-swuPer(Math.min(xx,xh-1e-4),xh,xw)/tot)*100;const px=PX(xx),py=PYc(Math.max(0,c));ctx.lineTo(px,py);}
+  ctx.stroke();ctx.setLineDash([]);
+  [[0.0072,'천연'],[0.045,'LEU'],[0.20,'20%'],[0.90,'HEU']].forEach(([xx,lb])=>{
+    const px=PX(xx);ctx.strokeStyle='rgba(157,177,200,.3)';ctx.beginPath();ctx.moveTo(px,y1);ctx.lineTo(px,y0);ctx.stroke();
+    ctx.fillStyle=C.muted;ctx.font='10px ui-monospace';ctx.textAlign='center';ctx.fillText(lb,px,y1-4);});
+  const px=PX(clamp(x,0.001,0.97));
+  ctx.fillStyle=C.text;ctx.beginPath();ctx.arc(px,PYv(V(x)),4.5,0,7);ctx.fill();
+  ctx.fillStyle=C.amber;ctx.font='11px ui-monospace';ctx.textAlign='left';ctx.fillText('V(x) 앰버',x0+6,y1+8);
+  ctx.fillStyle=C.cyan;ctx.fillText('누적 SWU% 시안',x0+6,y1+22);
+}
+
+/* ---------- 3. cascade ---------- */
+function drawCascade(){
+  const al=+$('al').value, xf=+$('cxf').value/100, xp=+$('cxp').value/100, xw=+$('cxw').value/100;
+  setNum('al',al.toFixed(3)); setNum('cxf',(+$('cxf').value).toFixed(2));
+  setNum('cxp',(+$('cxp').value).toFixed(1)); setNum('cxw',(+$('cxw').value).toFixed(2));
+  ['al','cxf','cxp','cxw'].forEach(id=>fillPct($(id)));
+  const R=x=>x/(1-x); const lnr=Math.log(Math.sqrt(al));
+  if(!(xf>xw&&xp>xf)||al<=1){$('cas-note').textContent='조건: 감손<공급<제품, α>1.';return;}
+  const ne=Math.log(R(xp)/R(xf))/lnr, ns=Math.log(R(xf)/R(xw))/lnr, N=ne+ns;
+  $('o_N').textContent=Math.round(N); $('o_ne').textContent=Math.round(ne); $('o_ns').textContent=Math.round(ns);
+  $('cas-note').textContent = al<1.01
+    ? `α=${al.toFixed(4)}는 기체확산 수준 — 무려 ${Math.round(N).toLocaleString()}단이 필요하다.`
+    : `α=${al.toFixed(2)}에서는 단 ${Math.round(N)}단이면 충분하다. 원심분리기가 확산법을 대체한 핵심 이유.`;
+  const {ctx,w,h}=setup($('cv_cascade'),300);
+  const x0=48,y0=h-34,x1=w-16,y1=16;
+  axes(ctx,x0,y0,x1,y1,'단 번호 (감손→농축)','상대 흐름 L');
+  const total=Math.max(N,4), feedFrac=ns/total;
+  const stages=120;
+  ctx.fillStyle='rgba(242,178,74,.14)';ctx.strokeStyle=C.amber;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(x0,y0);
+  for(let i=0;i<=stages;i++){const s=i/stages;
+    const fl=Math.exp(-Math.pow((s-feedFrac)/0.42,2))*(1-0.35*s)+0.04;
+    ctx.lineTo(x0+(x1-x0)*s, y0-(y0-y1)*fl);}
+  ctx.lineTo(x1,y0);ctx.closePath();ctx.fill();
+  ctx.beginPath();
+  for(let i=0;i<=stages;i++){const s=i/stages;const fl=Math.exp(-Math.pow((s-feedFrac)/0.42,2))*(1-0.35*s)+0.04;
+    const px=x0+(x1-x0)*s,py=y0-(y0-y1)*fl;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}
+  ctx.stroke();
+  const fx=x0+(x1-x0)*feedFrac;ctx.strokeStyle=C.cyan;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(fx,y0);ctx.lineTo(fx,y1);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=C.cyan;ctx.font='11px ui-monospace';ctx.textAlign='center';ctx.fillText('공급단',fx,y1+2);
+  ctx.fillStyle=C.muted;ctx.textAlign='right';ctx.fillText('제품 →',x1,y1+14);
+}
+
+/* ---------- 4. centrifuge (v^4 이상 + v^2 실용경향) ---------- */
+function drawCF(){
+  const va=+$('va').value, L=+$('L').value, T=+$('T').value, vc=+$('vc').value;
+  setNum('va',va); setNum('L',L.toFixed(1)); setNum('T',T); setNum('vc',vc);
+  ['va','L','T','vc'].forEach(id=>fillPct($(id)));
+  const rhoD=2.2e-5, dM=0.003, Rg=8.314, spy=3.1536e7, M=0.352;
+  const duIdeal=v=>(Math.PI*L*rhoD/2)*Math.pow(dM*v*v/(2*Rg*T),2)*spy;   // ∝ v^4
+  const duPrac =v=>duIdeal(v)/(1+Math.pow(v/vc,2));                       // 고속 → ∝ v^2
+  const dI=duIdeal(va), dP=duPrac(va);
+  const rhoRatio=Math.exp(M*va*va/(2*Rg*T));
+  // 국소 스케일 지수 d(ln dP)/d(ln v): 4 - 2/(1+(vc/va)^2)
+  const localExp = 4 - 2/(1+Math.pow(vc/va,2));
+  $('o_du').innerHTML=(dP<10?dP.toFixed(1):Math.round(dP))+' <small>SWU/년</small>';
+  $('o_dui').innerHTML=(dI<10?dI.toFixed(1):Math.round(dI))+' <small>SWU/년</small>';
+  $('o_exp').textContent=localExp.toFixed(1);
+  const swuNeed=swuPer(0.0072,0.045,0.0025)*1000;
+  $('o_nmach').textContent='≈'+Math.ceil(swuNeed/dP).toLocaleString()+'대';
+  $('cf-note').textContent=`현재 v_a=${va} m/s에서 유효 스케일 지수 ≈ ${localExp.toFixed(1)} (저속일수록 v⁴에, 전이속도 v_c=${vc} m/s를 넘을수록 v²에 근접). 벽/중심 밀도비 ≈ ${rhoRatio>=1000?(rhoRatio/Math.pow(10,Math.floor(Math.log10(rhoRatio)))).toFixed(1)+'×10^'+Math.floor(Math.log10(rhoRatio)):Math.round(rhoRatio)}배(진공 코어).`;
+  const {ctx,w,h}=setup($('cv_cf'),300);
+  const x0=52,y0=h-34,x1=w-14,y1=16;
+  grid(ctx,x0,y1,x1,y0,7,4); axes(ctx,x0,y0,x1,y1,'주변속도 v (m/s)','δU (SWU/년)');
+  const vmin=150,vmax=1000, YM=Math.max(duIdeal(vmax),10);
+  const PX=v=>x0+(x1-x0)*(v-vmin)/(vmax-vmin), PY=d=>y0-(y0-y1)*Math.min(d,YM)/YM;
+  // 이상 v^4 (앰버 파선)
+  ctx.strokeStyle=C.amber;ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.beginPath();
+  for(let v=vmin;v<=vmax;v+=6){const px=PX(v),py=PY(duIdeal(v));v===vmin?ctx.moveTo(px,py):ctx.lineTo(px,py);}
+  ctx.stroke();ctx.setLineDash([]);
+  // 실용 경향 (시안 실선)
+  ctx.strokeStyle=C.cyan;ctx.lineWidth=2.6;ctx.beginPath();
+  for(let v=vmin;v<=vmax;v+=6){const px=PX(v),py=PY(duPrac(v));v===vmin?ctx.moveTo(px,py):ctx.lineTo(px,py);}
+  ctx.stroke();
+  // v_c 표시
+  const vcx=PX(vc);ctx.strokeStyle='rgba(157,177,200,.4)';ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(vcx,y0);ctx.lineTo(vcx,y1);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=C.muted;ctx.font='10px ui-monospace';ctx.textAlign='center';ctx.fillText('v_c',vcx,y1+10);
+  // 현재점(실용)
+  const px=PX(va),py=PY(dP);ctx.fillStyle=C.text;ctx.beginPath();ctx.arc(px,py,5,0,7);ctx.fill();
+  ctx.strokeStyle=C.cyan;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(px,y0);ctx.stroke();ctx.setLineDash([]);
+  // 이상점(속 빈 원)
+  const pyi=PY(dI);ctx.strokeStyle=C.amber;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(px,pyi,4.5,0,7);ctx.stroke();
+}
+
+/* ---------- 5. cascade design ---------- */
+const Rof=x=>x/(1-x), xof=r=>r/(1+r);
+function matBal(xf,xp,xw,P){return {F:P*(xp-xw)/(xf-xw), W:P*(xp-xf)/(xf-xw)};}
+function totalSwuRate(xf,xp,xw,P){const m=matBal(xf,xp,xw,P);return P*V(xp)+m.W*V(xw)-m.F*V(xf);}
+function designCascade(xf,xp,xw,alpha,dUm,P){
+  if(!(xw<xf&&xf<xp)||alpha<=1||dUm<=0) return null;
+  const beta=Math.sqrt(alpha),lnb=Math.log(beta);
+  const Rf=Rof(xf),Rp=Rof(xp),Rw=Rof(xw);
+  const Ns=Math.max(1,Math.round(Math.log(Rf/Rw)/lnb));
+  const Ne=Math.max(1,Math.round(Math.log(Rp/Rf)/lnb));
+  const N=Ns+Ne; const mb=matBal(xf,xp,xw,P); const st=[];
+  for(let s=1;s<=N;s++){
+    const Rs=Rf*Math.pow(beta,s-Ns),xs=xof(Rs),xh=xof(beta*Rs),xt=xof(Rs/beta);
+    const th=(xs-xt)/(xh-xt); const enr=s>Ns;
+    let H=enr?P*(xp-xs)/(xh-xs):mb.W*(xs-xw)/(xs-xt); H=Math.max(H,0);
+    const J=th>0?H/th:0; const b=th*V(xh)+(1-th)*V(xt)-V(xs);
+    const dU=J*b, n=Math.ceil(dU/dUm);
+    st.push({s,enr,sec:enr?'농축부':'감손부',x:xs,xh,xt,theta:th,H,J,n:Math.max(n,0)});
+  }
+  const dUtot=totalSwuRate(xf,xp,xw,P), tot=st.reduce((a,z)=>a+z.n,0);
+  return {st,N,Ne,Ns,P,F:mb.F,W:mb.W,xf,xp,xw,dUtot,tot,peak:Math.max(...st.map(z=>z.n)),
+          peakStage:st.reduce((a,z)=>z.n>a.n?z:a).s,
+          xP_ach:st[st.length-1].xh, xW_ach:st[0].xt};
+}
+function optTails(xf,xp,alpha,dUm,P,cF,cS){
+  let best=null;
+  for(let i=0;i<=200;i++){const xw=0.001+(0.0068-0.001)*i/200; if(xw>=xf)continue;
+    const mb=matBal(xf,xp,xw,P), dU=totalSwuRate(xf,xp,xw,P), cost=cF*mb.F+cS*dU;
+    if(best===null||cost<best.c) best={xw,c:cost};}
+  return best?best.xw:xf*0.35;
+}
+let desOpt=false, desMode='product';
+function drawDesign(){
+  let xf=+$('dxf').value/100, xp=+$('dxp').value/100, xw=+$('dxw').value/100;
+  const alpha=+$('dal').value, dUm=+$('ddu').value;
+  ['dxp','dxf','dxw','dal','ddu'].forEach(id=>fillPct($(id)));
+  setNum('dxp',(+$('dxp').value).toFixed(1));setNum('dxf',(+$('dxf').value).toFixed(2));
+  setNum('dxw',(+$('dxw').value).toFixed(2));setNum('dal',alpha.toFixed(2));setNum('ddu',dUm.toFixed(1));
+  const sval=+$('dscale_n').value; const swuPerP=totalSwuRate(xf,xp,xw,1);
+  let P = desMode==='product'? sval : desMode==='swu'? sval/swuPerP : sval*dUm/swuPerP;
+  const cF=+$('dcf_n').value||100, cS=+$('dcs_n').value||100;
+  if(desMode==='machines'){for(let k=0;k<5;k++){const d=designCascade(xf,xp,xw,alpha,dUm,P);if(!d||d.tot<=sval||d.tot===0)break;P*=sval/d.tot*0.999;}}
+  if(desOpt){xw=optTails(xf,xp,alpha,dUm,P,cF,cS);$('dxw').value=(xw*100).toFixed(2);setNum('dxw',(xw*100).toFixed(2));fillPct($('dxw'));}
+  const d=designCascade(xf,xp,xw,alpha,dUm,P);
+  if(!d){$('design-note').textContent='농도 조건: 감손<공급<제품, α>1.';return;}
+  window._lastDesign=d; renderTable(d); renderMB(d);
+  $('d_tot').innerHTML=d.tot.toLocaleString()+' <small>대</small>';
+  $('d_N').textContent=d.N; $('d_stg').textContent=d.Ne+' / '+d.Ns;
+  $('d_F').innerHTML=Math.round(d.F).toLocaleString()+' <small>kg-U/yr</small>';
+  $('d_swu').innerHTML=Math.round(d.dUtot).toLocaleString()+' <small>SWU/yr</small>';
+  $('d_peak').textContent=d.Ns+' / '+d.peak.toLocaleString();
+  const over=(100*(d.tot/(d.dUtot/dUm)-1));
+  const feedCost=cF*d.F, swuCost=cS*d.dUtot, totCost=feedCost+swuCost, perkg=totCost/P;
+  $('design-note').innerHTML=`제품 ${Math.round(P).toLocaleString()} kg-U/년 · ${desOpt?('tails 경제최적 x_W*=<b style="color:var(--cyan)">'+(xw*100).toFixed(2)+'%</b> · '):''}이론 최소 ${Math.round(d.dUtot/dUm).toLocaleString()}대(정수 올림 +${over.toFixed(0)}%).<br>비용: 총 <b style="color:var(--amber)">$${Math.round(perkg).toLocaleString()}/kg-제품</b> ($${(totCost/1e6).toFixed(2)}M/년) = 원료비 ${(100*feedCost/totCost).toFixed(0)}% + 분리작업단위비 ${(100*swuCost/totCost).toFixed(0)}%.`;
+  const {ctx,w,h}=setup($('cv_design'),300);
+  const x0=54,y0=h-40,x1=w-14,y1=22;
+  axes(ctx,x0,y0,x1,y1,'단 번호 (감손부 → 농축부)','단별 원심분리기 수');
+  const maxn=Math.max(d.peak,1), bw=(x1-x0)/d.N;
+  d.st.forEach((z,i)=>{const bx=x0+bw*i+1, bh=(y0-y1)*z.n/maxn;
+    ctx.fillStyle=z.enr?'#2E5A9C':'#2BA89E'; ctx.fillRect(bx,y0-bh,Math.max(bw-1.5,1),bh);});
+  const fx=x0+bw*d.Ns; ctx.strokeStyle=C.amber;ctx.setLineDash([5,3]);ctx.lineWidth=1.4;
+  ctx.beginPath();ctx.moveTo(fx,y0);ctx.lineTo(fx,y1);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=C.amber;ctx.font='10px ui-monospace';ctx.textAlign='left';ctx.fillText('공급단',fx+3,y1+9);
+  ctx.fillStyle=C.muted;ctx.textAlign='right';ctx.fillText(maxn.toLocaleString(),x0-5,y1+4);ctx.fillText('0',x0-5,y0);
+  ctx.textAlign='left';ctx.fillStyle='#2BA89E';ctx.fillText('■ 감손부',x0+6,y1-6);
+  ctx.fillStyle='#2E5A9C';ctx.fillText('■ 농축부',x0+66,y1-6);
+}
+
+function renderTable(d){
+  const tb=$('d_tbody'); if(!tb)return; let html='';
+  d.st.forEach(z=>{const col=z.enr?'#6ea3e0':'#4fd6c9';
+    html+=`<tr><td>${z.s}</td><td class="sec" style="color:${col}">${z.sec}</td>`+
+      `<td>${(z.x*100).toFixed(3)}</td><td style="color:#8fb3dd">${(z.xh*100).toFixed(3)}</td><td>${z.theta.toFixed(3)}</td>`+
+      `<td>${Math.round(z.H).toLocaleString()}</td><td>${Math.round(z.J).toLocaleString()}</td>`+
+      `<td style="color:var(--amber);font-weight:700">${z.n.toLocaleString()}</td></tr>`;});
+  tb.innerHTML=html;
+}
+function renderMB(d){
+  const tb=$('d_mb'); if(!tb)return;
+  const rows=[['공급 Feed',d.xf*100,d.F,d.F/d.P,'#9db1c8'],
+              ['제품 Product',d.xp*100,d.P,1,'#f2b24a'],
+              ['감손 Waste',d.xw*100,d.W,d.W/d.P,'#4fd6c9']];
+  let html='';
+  rows.forEach(([nm,x,amt,per,col])=>{html+=`<tr><td style="color:${col};font-weight:600">${nm}</td>`+
+    `<td>${x.toFixed(3)}</td><td style="color:var(--text)">${Math.round(amt).toLocaleString()}</td>`+
+    `<td>${per.toFixed(per<10?2:1)} kg</td></tr>`;});
+  const balOk=Math.abs(d.F-(d.P+d.W))<1e-6?'✓':'✗';
+  html+=`<tr><td style="font-size:11px;color:var(--dim)">달성(단 계단효과)</td>`+
+    `<td style="font-size:11px;color:var(--dim)">제품 ${(d.xP_ach*100).toFixed(2)}%</td>`+
+    `<td style="font-size:11px;color:var(--dim)">감손 ${(d.xW_ach*100).toFixed(3)}%</td>`+
+    `<td style="font-size:11px;color:var(--dim)">수지 F=P+W ${balOk}</td></tr>`;
+  tb.innerHTML=html;
+}
+function downloadCSV(){
+  const d=window._lastDesign; if(!d){return;}
+  let csv='단(stage),구역(section),조성x(%),heads농축x\'(%),tails농축x\'\'(%),cut(theta),상향유량H(kg-U/yr),공급유량J(kg-U/yr),기계수(machines)\n';
+  d.st.forEach(z=>{csv+=`${z.s},${z.enr?'enrich':'strip'},${(z.x*100).toFixed(4)},${(z.xh*100).toFixed(4)},${(z.xt*100).toFixed(4)},${z.theta.toFixed(4)},${z.H.toFixed(1)},${z.J.toFixed(1)},${z.n}\n`;});
+  csv+=`\n# 총 기계 수,${d.tot}\n# 총 단수 N,${d.N}\n# 농축부 단수,${d.Ne}\n# 감손부 단수,${d.Ns}\n# 공급단,${d.Ns}`;
+  csv+=`\n# 공급 Feed(kg-U/yr),${d.F.toFixed(1)},농축도(%),${(d.xf*100).toFixed(4)}`;
+  csv+=`\n# 제품 Product(kg-U/yr),${d.P.toFixed(1)},농축도(%),${(d.xp*100).toFixed(4)},달성(%),${(d.xP_ach*100).toFixed(4)}`;
+  csv+=`\n# 감손 Waste(kg-U/yr),${d.W.toFixed(1)},농축도(%),${(d.xw*100).toFixed(4)},달성(%),${(d.xW_ach*100).toFixed(4)}`;
+  csv+=`\n# 총 분리작업단위 dU(SWU/yr),${d.dUtot.toFixed(1)}\n`;
+  const blob=new Blob([String.fromCharCode(0xFEFF)+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='cascade_design.csv'; document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},100);
+}
+
+/* ---------- 6. breakout scenarios (3 방법 × 2 피드) ---------- */
+function feedPerKgP(xf,xp,xw){return (xp-xw)/(xf-xw);}
+function swuPerKgP(xf,xp,xw){return totalSwuRate(xf,xp,xw,1);}
+const NATv=0.0072, NTv=0.0025;
+function mcol2(m){return m==='opt'?'#5fc88a':m==='non'?'#4fd6c9':'#e8674f';}
+// 배치 재순환: 고정 캐스케이드 strip factor 하에 xf0 → xh 반복 재급입 (배치마다 tails 상승)
+function batchModel(cutsAll,xf0,xh){
+  const S=Rof(NATv)/Rof(NTv);
+  let cuts=cutsAll.filter(c=>c>xf0+1e-9 && c<xh-1e-9); cuts=[xf0,...cuts,xh];
+  let Pi=1,totSwu=0; const batches=[], ideal=feedPerKgP(xf0,xh,NTv);
+  for(let i=cuts.length-2;i>=0;i--){const xi=cuts[i],xn=cuts[i+1];
+    let tails=xof(Rof(xi)/S); if(tails>=xi)tails=xi*0.5;
+    const Fi=Pi*feedPerKgP(xi,xn,tails), swui=swuPerKgP(xi,xn,tails)*Pi; totSwu+=swui;
+    batches.push({b:i+1,xf:xi,xp:xn,tails,feed:Fi}); Pi=Fi;}
+  batches.reverse();
+  return {swuk:totSwu, fpk:Pi, loss:(Pi-ideal)/ideal*100, batches, nb:Math.max(1,cuts.length-1)};
+}
+const M_LAB={opt:'최적 재구성',non:'비최적 재구성',bat:'배치 재순환'};
+const F_LAB={nat:'천연',leu:'LEU'};
+const M_COL={opt:'var(--green)',non:'var(--cyan)',bat:'var(--red)'};
+const B_ORDER=['nat_opt','leu_opt','nat_non','leu_non','nat_bat','leu_bat'];
+let _lastBreak=null;
+function drawBreakout(){
+  const dU=+$('bdu_n').value||5, nmach=+$('bnmach_n').value||1600, swu=dU*nmach;
+  $('bswu_disp').textContent=Math.round(swu).toLocaleString();
+  const xh=(+$('bxheu_n').value||90)/100, leu=clamp((+$('bleu_n').value||4.5)/100,0.01,0.20);
+  const stockY=+$('bstock_n').value, wt=(+$('bwt_n').value||0.25)/100;
+  const eta=clamp(+$('bnopt_n').value||0.81,0.05,1);
+  const sq=+$('btgt_n').value||25, repf=+$('brepf_n').value||0, repp=+$('brepp_n').value||0, eqd=+$('beq_n').value||0;
+  let cuts=($('bcuts_n').value||'').split(',').map(s=>parseFloat(s.trim())/100).filter(v=>!isNaN(v)&&v>0&&v<1);
+  if(cuts.length<2) cuts=[0.0072,0.045,0.20,0.50,0.90];
+  const heuMass=sq/xh;
+  const swuLEU=swuPerKgP(NATv,leu,NTv), leuYr=swu/swuLEU, stock=leuYr*stockY;
+  const feeds=[{k:'nat',x:NATv},{k:'leu',x:leu}];
+  const S={};
+  feeds.forEach(f=>{
+    const sIdeal=swuPerKgP(f.x,xh,wt), fIdeal=feedPerKgP(f.x,xh,wt), bm=batchModel(cuts,f.x,xh);
+    S[f.k+'_opt']={swuk:sIdeal,       rate:swu/sIdeal,      fpk:fIdeal, loss:0,       feed:f.k,method:'opt'};
+    S[f.k+'_non']={swuk:sIdeal/eta,   rate:swu*eta/sIdeal,  fpk:fIdeal, loss:0,       feed:f.k,method:'non'};
+    S[f.k+'_bat']={swuk:bm.swuk,      rate:swu/bm.swuk,     fpk:bm.fpk, loss:bm.loss, feed:f.k,method:'bat',batches:bm.batches,nb:bm.nb};
+  });
+  Object.keys(S).forEach(key=>{const s=S[key];
+    s.setupD = s.method==='bat'? s.nb*eqd : s.method==='non'? repp+eqd : repf+eqd;
+    if(s.feed==='nat'){ s.prodD=s.rate>0?heuMass/s.rate*365:Infinity; s.stockHEU=Infinity; s.sqStock=Infinity; }
+    else { s.stockHEU=stock/s.fpk; const natS=S['nat_'+s.method];
+      const cLeu=Math.min(s.stockHEU,heuMass), cNat=Math.max(0,heuMass-s.stockHEU);
+      s.prodD=(cLeu/s.rate + (natS.rate>0?cNat/natS.rate:0))*365;
+      s.stockOk=s.stockHEU>=heuMass; s.natMakeup=cNat; s.sqStock=s.stockHEU/heuMass; }
+    s.totalD=s.prodD+s.setupD;
+  });
+  _lastBreak={S,swu,machines:nmach,leuYr,stock,sq,xh,heuMass,eta,leu};
+  const fmt=(v,d=0)=>isFinite(v)?v.toLocaleString(undefined,{maximumFractionDigits:d}):'—';
+  const fastest=B_ORDER.reduce((a,k)=>S[k].totalD<S[a].totalD?k:a,B_ORDER[0]);
+  let hh='';
+  B_ORDER.forEach(k=>{const s=S[k],win=k===fastest;
+    hh+=`<tr${win?' style="background:rgba(95,200,138,.10)"':''}>`+
+      `<td style="color:${M_COL[s.method]};font-weight:600">${M_LAB[s.method]} · <span style="color:var(--muted)">${F_LAB[s.feed]}</span>${win?' ★':''}</td>`+
+      `<td>${fmt(s.swuk,0)}</td><td>${fmt(s.rate,1)}</td>`+
+      `<td style="color:${s.loss>1?'var(--red)':'var(--dim)'}">${s.loss>0.5?'+'+fmt(s.loss,0):'0'}</td>`+
+      `<td>${fmt(s.setupD,0)}</td><td style="font-weight:700;color:${win?'var(--green)':'var(--text)'}">${fmt(s.totalD,0)}</td></tr>`;});
+  $('b_cmp').innerHTML=hh;
+  const co=S['leu_opt'];
+  const cMsg = co.stockOk? `LEU 재고 ≥ 1 SQ → LEU피드 시간은 재고량과 무관(생산율 지배).`
+    : `<b style="color:var(--red)">LEU 재고 &lt; 1 SQ (${co.sqStock.toFixed(2)} SQ)</b> → 부족분은 천연 피드로 보충되어 LEU피드 시간이 늘어난다.`;
+  const fs=S[fastest];
+  $('break-note').innerHTML=`1 SQ = U-235 ${sq} kg = ${(xh*100).toFixed(0)}% HEU ${heuMass.toFixed(1)} kg. 시설 ${Math.round(swu).toLocaleString()} SWU/년(${nmach.toLocaleString()}대) · LEU(${(leu*100).toFixed(1)}%) 재고 ${Math.round(stock).toLocaleString()} kg → LEU피드 상한 HEU ${isFinite(co.stockHEU)?co.stockHEU.toFixed(1):'∞'} kg(${isFinite(co.sqStock)?co.sqStock.toFixed(1):'∞'} SQ). ${cMsg} <b style="color:var(--green)">최속 = ${M_LAB[fs.method]}·${F_LAB[fs.feed]} ${Math.round(fs.totalD).toLocaleString()}일</b>. 분리 효율(SWU/kg)은 <b>최적 &lt; 비최적 &lt; 배치</b> 순이나, 총 시간은 여기에 재배관 셋업(배치 0 &lt; 부분 &lt; 완전)이 더해져 정해진다 — 셋업 부담이 큰 소량 목표(1 SQ)에선 셋업 짧은 방법이 역전하기도 한다(위 ★).`;
+  let bt=''; S['nat_bat'].batches.forEach(b=>{bt+=`<tr><td>${b.b}</td><td>${(b.xf*100).toFixed(2)}</td><td>${(b.xp*100).toFixed(2)}</td><td style="color:var(--red)">${(b.tails*100).toFixed(3)}</td><td>${b.feed.toFixed(2)}</td></tr>`;});
+  $('b_tbody').innerHTML=bt;
+  const {ctx,w,h}=setup($('cv_break'),300);
+  const x0=52,y0=h-46,x1=w-14,y1=30;
+  ctx.strokeStyle=C.line2;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y0);ctx.stroke();
+  ctx.fillStyle=C.muted;ctx.font='11px ui-monospace';ctx.textAlign='left';ctx.fillText('1 SQ 획득 총 시간 (일) — 낮을수록 빠른 breakout',x0,y1-14);
+  ctx.save();ctx.translate(x0-40,(y0+y1)/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.fillText('일(days)',0,0);ctx.restore();
+  const mx=Math.max(...B_ORDER.map(k=>isFinite(S[k].totalD)?S[k].totalD:0),1);
+  const groups=[['opt','최적'],['non','비최적'],['bat','배치']], gw=(x1-x0)/3;
+  groups.forEach((g,gi)=>{const gx=x0+gw*gi;
+    [['nat',0,0.55],['leu',1,0.9]].forEach(([fk,bi,al])=>{
+      const s=S[fk+'_'+g[0]], bw=gw*0.30, bx=gx+gw*0.13+bi*(bw+gw*0.10);
+      const val=isFinite(s.totalD)?s.totalD:mx, bh=(y0-y1)*Math.min(val,mx)/mx, sh=(y0-y1)*Math.min(s.setupD,mx)/mx;
+      ctx.globalAlpha=al; ctx.fillStyle=mcol2(g[0]); ctx.fillRect(bx,y0-bh,bw,bh); ctx.globalAlpha=1;
+      ctx.fillStyle='rgba(255,255,255,.28)'; ctx.fillRect(bx,y0-bh,bw,sh);
+      ctx.fillStyle=C.text;ctx.font='11px ui-monospace';ctx.textAlign='center';ctx.fillText(fmt(val,0),bx+bw/2,y0-bh-6);
+      ctx.fillStyle='#6f88a5';ctx.font='9.5px ui-monospace';ctx.fillText(fk==='nat'?'천연':'LEU',bx+bw/2,y0+13);});
+    ctx.fillStyle=C.muted;ctx.font='11px ui-monospace';ctx.textAlign='center';ctx.fillText(g[1],gx+gw/2,y0+28);});
+  ctx.fillStyle=C.muted;ctx.font='10px ui-monospace';ctx.textAlign='right';ctx.fillText('밝은부분=준비/재배관',x1,y1-14);
+}
+function downloadBreakCSV(){
+  const d=_lastBreak; if(!d)return; const S=d.S;
+  let csv='시나리오(방법·피드),SWU/kg-HEU,연간HEU(kg/yr),원료/kg-HEU,물질손실(%),준비일,1SQ생산일,1SQ총일\n';
+  B_ORDER.forEach(k=>{const s=S[k];
+    csv+=`${M_LAB[s.method]}·${F_LAB[s.feed]},${s.swuk.toFixed(1)},${s.rate.toFixed(1)},${s.fpk.toFixed(1)},${s.loss.toFixed(0)},${s.setupD.toFixed(0)},${isFinite(s.prodD)?s.prodD.toFixed(0):'inf'},${isFinite(s.totalD)?s.totalD.toFixed(0):'inf'}\n`;});
+  csv+=`\n# 1SQ=U235(kg),${d.sq},# =HEU질량(kg),${d.heuMass.toFixed(1)},# 시설SWU/yr,${Math.round(d.swu)},# 기계수,${d.machines}\n`;
+  csv+=`# 비최적효율eta,${d.eta},# LEU농도(%),${(d.leu*100).toFixed(1)},# LEU재고(kg),${Math.round(d.stock)}\n`;
+  csv+=`\n배치재순환(천연피드),급입%,제품%,tails%,원료kg/kgHEU\n`;
+  S['nat_bat'].batches.forEach(b=>{csv+=`${b.b},${(b.xf*100).toFixed(2)},${(b.xp*100).toFixed(2)},${(b.tails*100).toFixed(3)},${b.feed.toFixed(2)}\n`;});
+  const blob=new Blob([String.fromCharCode(0xFEFF)+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='breakout_scenarios.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},100);
+}
+
+/* ---------- 입력 연동(슬라이더 ↔ 숫자입력) ---------- */
+const DRAW={xf:drawSWU,xp:drawSWU,xw:drawSWU,pmass:drawSWU,vx:drawValue,
+  al:drawCascade,cxf:drawCascade,cxp:drawCascade,cxw:drawCascade,va:drawCF,L:drawCF,T:drawCF,vc:drawCF,
+  dxp:drawDesign,dxf:drawDesign,dxw:drawDesign,dal:drawDesign,ddu:drawDesign};
+Object.keys(DRAW).forEach(id=>{
+  const r=$(id), n=$(id+'_n'), draw=DRAW[id];
+  r.addEventListener('input',draw);
+  if(n){
+    n.addEventListener('input',()=>{let v=parseFloat(n.value);if(isNaN(v))return;v=clamp(v,+r.min,+r.max);r.value=v;draw();});
+    n.addEventListener('change',()=>{let v=clamp(parseFloat(n.value)||+r.min,+r.min,+r.max);n.value=v;r.value=v;draw();});
+    n.addEventListener('keydown',e=>{if(e.key==='Enter')n.blur();});
+  }
+});
+document.querySelectorAll('#swu-presets button').forEach(b=>b.onclick=()=>{$('xp').value=b.dataset.xp;drawSWU();
+  document.querySelectorAll('#swu-presets button').forEach(x=>x.classList.remove('on'));b.classList.add('on');});
+document.querySelectorAll('#cas-presets button').forEach(b=>b.onclick=()=>{$('al').value=b.dataset.al;drawCascade();
+  document.querySelectorAll('#cas-presets button').forEach(x=>x.classList.remove('on'));b.classList.add('on');});
+document.querySelectorAll('#cf-presets button').forEach(b=>b.onclick=()=>{$('va').value=b.dataset.va;$('L').value=b.dataset.l;drawCF();
+  document.querySelectorAll('#cf-presets button').forEach(x=>x.classList.remove('on'));b.classList.add('on');});
+// --- centrifuge detailed-spec toggle (click to expand) ---
+$('cfspec-btn').onclick=()=>{const p=$('cfspec-panel'),b=$('cfspec-btn');
+  const show=p.classList.toggle('show'); b.classList.toggle('open',show);
+  b.setAttribute('aria-expanded',show?'true':'false');};
+// --- design module wiring ---
+['dscale_n','dcf_n','dcs_n'].forEach(id=>{$(id).addEventListener('input',drawDesign);$(id).addEventListener('change',drawDesign);});
+document.querySelectorAll('#des-scen button').forEach(b=>b.onclick=()=>{$('dxp').value=b.dataset.xp;
+  document.querySelectorAll('#des-scen button').forEach(x=>x.classList.remove('on'));b.classList.add('on');drawDesign();});
+document.querySelectorAll('#des-mach button').forEach(b=>b.onclick=()=>{$('dal').value=b.dataset.al;$('ddu').value=b.dataset.du;
+  document.querySelectorAll('#des-mach button').forEach(x=>x.classList.remove('on'));b.classList.add('on');drawDesign();});
+document.querySelectorAll('#des-scale button').forEach(b=>b.onclick=()=>{desMode=b.dataset.mode;
+  document.querySelectorAll('#des-scale button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  const u={product:'kg-U/yr',swu:'SWU/yr',machines:'대'}[desMode]; $('dscale_u').textContent=u;
+  const def={product:1000,swu:5000,machines:5000}[desMode]; $('dscale_n').value=def; drawDesign();});
+$('dopt-btn').onclick=()=>{desOpt=!desOpt; $('dopt-btn').textContent='tails 경제 최적화: '+(desOpt?'ON':'OFF');
+  $('dopt-btn').classList.toggle('on',desOpt); $('dxw').disabled=desOpt; drawDesign();};
+$('d_csv').onclick=downloadCSV;
+// --- breakout wiring ---
+['bnmach_n','bdu_n','bal_n','bnopt_n','bxheu_n','bleu_n','bstock_n','bwt_n','btgt_n','brepf_n','brepp_n','beq_n','bcuts_n'].forEach(id=>{
+  $(id).addEventListener('input',drawBreakout); $(id).addEventListener('change',drawBreakout);});
+document.querySelectorAll('#bo-mach button').forEach(b=>b.onclick=()=>{$('bal_n').value=b.dataset.al;$('bdu_n').value=b.dataset.du;
+  document.querySelectorAll('#bo-mach button').forEach(x=>x.classList.remove('on'));b.classList.add('on');drawBreakout();});
+$('b_csv').onclick=downloadBreakCSV;
+function redraw(){drawSWU();drawValue();drawCascade();drawCF();drawDesign();drawBreakout();}
+window.addEventListener('resize',redraw);
+redraw();
+</script>
+</body>
+</html>
